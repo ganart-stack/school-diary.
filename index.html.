@@ -1,1 +1,161 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Школьный дневник</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4fa;color:#26334b}
+header{background:#405bd5;color:white;padding:22px}
+header h1{margin:0}
+main{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:15px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
+select,button,input{padding:11px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+button{background:#405bd5;color:white;border:0;cursor:pointer}
+button:hover{background:#3048b5}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:center}
+th{background:#f5f6fc}
+.name{text-align:left}
+.grade{font-weight:bold;cursor:pointer}
+.g5,.g4{color:#159447}
+.g3{color:#d88a13}
+.g2,.g1{color:#d33}
+.table-wrap{overflow-x:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.tab{background:#e6eaff;color:#405bd5}
+.tab.active{background:#405bd5;color:white}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 Школьный дневник</h1>
+<p>Твой электронный дневник</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>Мой класс</h2>
+<select id="classSelect" onchange="render()">
+<option>5А</option>
+<option>5Б</option>
+<option>6А</option>
+<option>6Б</option>
+<option>7А</option>
+<option>7Б</option>
+<option>8А</option>
+<option>8Б</option>
+<option>9А</option>
+<option>9Б</option>
+<option>10А</option>
+<option>11А</option>
+</select>
+</div>
+
+<div class="card">
+<h2>Разделы</h2>
+<div class="tabs">
+<button class="tab active" onclick="showTab('grades',this)">Оценки</button>
+<button class="tab" onclick="showTab('homework',this)">Домашнее задание</button>
+<button class="tab" onclick="showTab('schedule',this)">Расписание</button>
+</div>
+</div>
+
+<div id="grades" class="card">
+<h2>Оценки учеников</h2>
+<div class="table-wrap">
+<table id="gradeTable"></table>
+</div>
+<p style="color:#888;font-size:13px">
+Нажми на оценку, чтобы изменить её.
+</p>
+</div>
+
+<div id="homework" class="card" hidden>
+<h2>Домашние задания</h2>
+<input id="hwInput" placeholder="Например: стр. 25, № 4">
+<button onclick="addHomework()">Добавить</button>
+<ul id="hwList"></ul>
+</div>
+
+<div id="schedule" class="card" hidden>
+<h2>Расписание</h2>
+<p>Понедельник — Русский, Математика, История</p>
+<p>Вторник — Биология, Английский, География</p>
+<p>Среда — Математика, Русский, Физика</p>
+<p>Четверг — История, Английский, Литература</p>
+<p>Пятница — География, Биология, Математика</p>
+</div>
+
+</main>
+
+<script>
+const subjects=["Русский","Математика","История","Английский","Биология","География"];
+
+let students=[
+"Ученик 1","Ученик 2","Ученик 3","Ученик 4","Ученик 5",
+"Ученик 6","Ученик 7","Ученик 8","Ученик 9","Ученик 10",
+"Ученик 11","Ученик 12","Ученик 13","Ученик 14","Ученик 15"
+];
+
+let grades=JSON.parse(localStorage.getItem("grades")||"{}");
+
+function render(){
+let cls=document.getElementById("classSelect").value;
+let table=document.getElementById("gradeTable");
+
+let html="<tr><th>Ученик</th>";
+subjects.forEach(s=>html+="<th>"+s+"</th>");
+html+="</tr>";
+
+students.forEach((name,i)=>{
+html+="<tr><td class='name'>"+name+"</td>";
+subjects.forEach((s,j)=>{
+let key=cls+"-"+i+"-"+j;
+let g=grades[key]||"—";
+let color={"5":"g5","4":"g4","3":"g3","2":"g2","1":"g1"}[g]||"";
+html+="<td class='grade "+color+"' onclick='editGrade(\""+key+"\")'>"+g+"</td>";
+});
+html+="</tr>";
+});
+
+table.innerHTML=html;
+}
+
+function editGrade(key){
+let value=prompt("Введи оценку (1–5), Н или Н/А. Оставь пустым, чтобы удалить:");
+if(value===null)return;
+value=value.trim().toUpperCase();
+if(value==="" )delete grades[key];
+else if(["1","2","3","4","5","Н","Н/А"].includes(value))grades[key]=value;
+else {alert("Неверное значение");return;}
+localStorage.setItem("grades",JSON.stringify(grades));
+render();
+}
+
+function showTab(id,btn){
+["grades","homework","schedule"].forEach(x=>{
+document.getElementById(x).hidden=x!==id;
+});
+document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+btn.classList.add("active");
+}
+
+function addHomework(){
+let input=document.getElementById("hwInput");
+if(!input.value.trim())return;
+let li=document.createElement("li");
+li.textContent=input.value;
+document.getElementById("hwList").appendChild(li);
+input.value="";
+}
+
+render();
+</script>
+
+</body>
+</html>
