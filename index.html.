@@ -1,161 +1,271 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Школьный дневник</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f4fa;color:#26334b}
-header{background:#405bd5;color:white;padding:22px}
-header h1{margin:0}
-main{max-width:1100px;margin:25px auto;padding:15px}
-.card{background:white;padding:20px;border-radius:15px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
-select,button,input{padding:11px;border:1px solid #ddd;border-radius:8px;font-size:15px}
-button{background:#405bd5;color:white;border:0;cursor:pointer}
-button:hover{background:#3048b5}
-table{width:100%;border-collapse:collapse;min-width:550px}
-th,td{padding:12px;border-bottom:1px solid #eee;text-align:center}
-th{background:#f5f6fc}
-.name{text-align:left}
-.grade{font-weight:bold;cursor:pointer}
-.g5,.g4{color:#159447}
-.g3{color:#d88a13}
-.g2,.g1{color:#d33}
+body{margin:0;background:#f1f4fa;font-family:Arial,sans-serif;color:#25324a}
+header{background:#354f91;color:white;padding:20px;text-align:center}
+main{max-width:1100px;margin:20px auto;padding:12px}
+.panel{background:white;padding:16px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+button,select,input{padding:10px;border:1px solid #ccd3e0;border-radius:8px;font-size:15px;margin:3px}
+button{background:#405da5;color:white;border:0;cursor:pointer}
+button.red{background:#d95353}
+button.green{background:#299b69}
+input{max-width:100%}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{border:1px solid #dce1eb;padding:10px;text-align:center}
+th{background:#eaf0fc}
+td:first-child{text-align:left;font-weight:bold}
+.grade{cursor:pointer;font-weight:bold;border-radius:5px}
+.g5,.g4{background:#c9f1d5;color:#176b35}
+.g3{background:#ffe3a9;color:#855500}
+.g2,.g1{background:#ffd0d0;color:#a32222}
 .table-wrap{overflow-x:auto}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
-.tab{background:#e6eaff;color:#405bd5}
-.tab.active{background:#405bd5;color:white}
+h2{margin-top:0}
+.muted{color:#77839a;font-size:13px}
+.homework-item{padding:10px;border-bottom:1px solid #eee}
 </style>
 </head>
 <body>
 
 <header>
 <h1>📚 Школьный дневник</h1>
-<p>Твой электронный дневник</p>
+<p>Твой электронный журнал</p>
 </header>
 
 <main>
 
-<div class="card">
+<div class="panel">
 <h2>Мой класс</h2>
-<select id="classSelect" onchange="render()">
-<option>5А</option>
-<option>5Б</option>
-<option>6А</option>
-<option>6Б</option>
-<option>7А</option>
-<option>7Б</option>
-<option>8А</option>
-<option>8Б</option>
-<option>9А</option>
-<option>9Б</option>
-<option>10А</option>
-<option>11А</option>
-</select>
+<select id="classSelect" onchange="changeClass()"></select>
+<button onclick="addClass()">+ Добавить класс</button>
+<button class="red" onclick="deleteClass()">Удалить класс</button>
 </div>
 
-<div class="card">
-<h2>Разделы</h2>
-<div class="tabs">
-<button class="tab active" onclick="showTab('grades',this)">Оценки</button>
-<button class="tab" onclick="showTab('homework',this)">Домашнее задание</button>
-<button class="tab" onclick="showTab('schedule',this)">Расписание</button>
-</div>
+<div class="panel">
+<h2>Ученики</h2>
+<button onclick="addStudent()">+ Добавить ученика</button>
+<button onclick="renameStudent()">Изменить имя</button>
+<button class="red" onclick="deleteStudent()">Удалить ученика</button>
+<p class="muted">Нажми на имя ученика, чтобы изменить его.</p>
 </div>
 
-<div id="grades" class="card">
-<h2>Оценки учеников</h2>
+<div class="panel">
+<h2>Предметы</h2>
+<button onclick="addSubject()">+ Добавить предмет</button>
+<button class="red" onclick="deleteSubject()">Удалить предмет</button>
+</div>
+
+<div class="panel">
+<h2>Журнал оценок</h2>
+<p class="muted">Нажми на оценку, чтобы поставить, изменить или удалить её.</p>
 <div class="table-wrap">
-<table id="gradeTable"></table>
+<table>
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+</table>
 </div>
-<p style="color:#888;font-size:13px">
-Нажми на оценку, чтобы изменить её.
-</p>
 </div>
 
-<div id="homework" class="card" hidden>
+<div class="panel">
 <h2>Домашние задания</h2>
-<input id="hwInput" placeholder="Например: стр. 25, № 4">
+<input id="hwSubject" placeholder="Предмет">
+<input id="hwText" placeholder="Домашнее задание">
 <button onclick="addHomework()">Добавить</button>
-<ul id="hwList"></ul>
+<div id="homeworkList"></div>
 </div>
 
-<div id="schedule" class="card" hidden>
+<div class="panel">
 <h2>Расписание</h2>
-<p>Понедельник — Русский, Математика, История</p>
-<p>Вторник — Биология, Английский, География</p>
-<p>Среда — Математика, Русский, Физика</p>
-<p>Четверг — История, Английский, Литература</p>
-<p>Пятница — География, Биология, Математика</p>
+<p class="muted">Можно изменить расписание для выбранного класса.</p>
+<textarea id="scheduleText" style="width:100%;height:130px;padding:10px;border:1px solid #ccd3e0;border-radius:8px" placeholder="Понедельник: Русский, Математика..."></textarea>
+<br>
+<button onclick="saveSchedule()">Сохранить расписание</button>
 </div>
 
 </main>
 
 <script>
-const subjects=["Русский","Математика","История","Английский","Биология","География"];
+const KEY="schoolDiary_v2";
 
-let students=[
-"Ученик 1","Ученик 2","Ученик 3","Ученик 4","Ученик 5",
-"Ученик 6","Ученик 7","Ученик 8","Ученик 9","Ученик 10",
-"Ученик 11","Ученик 12","Ученик 13","Ученик 14","Ученик 15"
-];
-
-let grades=JSON.parse(localStorage.getItem("grades")||"{}");
-
-function render(){
-let cls=document.getElementById("classSelect").value;
-let table=document.getElementById("gradeTable");
-
-let html="<tr><th>Ученик</th>";
-subjects.forEach(s=>html+="<th>"+s+"</th>");
-html+="</tr>";
-
-students.forEach((name,i)=>{
-html+="<tr><td class='name'>"+name+"</td>";
-subjects.forEach((s,j)=>{
-let key=cls+"-"+i+"-"+j;
-let g=grades[key]||"—";
-let color={"5":"g5","4":"g4","3":"g3","2":"g2","1":"g1"}[g]||"";
-html+="<td class='grade "+color+"' onclick='editGrade(\""+key+"\")'>"+g+"</td>";
-});
-html+="</tr>";
-});
-
-table.innerHTML=html;
+let data=JSON.parse(localStorage.getItem(KEY)||"null")||{
+classes:{
+"7А":{
+students:Array.from({length:15},(_,i)=>"Ученик "+(i+1)),
+subjects:["Русский","Математика","История","Английский","Биология","География"],
+grades:{},
+homework:[],
+schedule:""
 }
+},
+current:"7А"
+};
 
-function editGrade(key){
-let value=prompt("Введи оценку (1–5), Н или Н/А. Оставь пустым, чтобы удалить:");
-if(value===null)return;
-value=value.trim().toUpperCase();
-if(value==="" )delete grades[key];
-else if(["1","2","3","4","5","Н","Н/А"].includes(value))grades[key]=value;
-else {alert("Неверное значение");return;}
-localStorage.setItem("grades",JSON.stringify(grades));
+function save(){
+localStorage.setItem(KEY,JSON.stringify(data));
 render();
 }
 
-function showTab(id,btn){
-["grades","homework","schedule"].forEach(x=>{
-document.getElementById(x).hidden=x!==id;
+function getClass(){return data.classes[data.current]}
+
+function esc(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function render(){
+let select=document.getElementById("classSelect");
+select.innerHTML=Object.keys(data.classes).map(c=>
+`<option ${c===data.current?"selected":""}>${esc(c)}</option>`
+).join("");
+
+let c=getClass();
+
+document.getElementById("tableHead").innerHTML=
+"<tr><th>Ученик</th>"+
+c.subjects.map(s=>`<th>${esc(s)}</th>`).join("")+"</tr>";
+
+document.getElementById("tableBody").innerHTML=c.students.map((student,i)=>{
+return "<tr><td>"+esc(student)+"</td>"+
+c.subjects.map((subject,j)=>{
+let key=i+"_"+j;
+let grade=c.grades[key]||"—";
+let cls=["1","2","3","4","5"].includes(grade)?"g"+grade:"";
+return `<td><span class="grade ${cls}" onclick="editGrade(${i},${j})">${esc(grade)}</span></td>`;
+}).join("")+"</tr>";
+}).join("");
+
+document.getElementById("homeworkList").innerHTML=
+c.homework.map((h,i)=>`
+<div class="homework-item">
+<b>${esc(h.subject)}</b>: ${esc(h.text)}
+<button class="red" onclick="deleteHomework(${i})">Удалить</button>
+</div>`).join("")||"<p>Заданий пока нет.</p>";
+
+document.getElementById("scheduleText").value=c.schedule||"";
+}
+
+function changeClass(){
+data.current=document.getElementById("classSelect").value;
+save();
+}
+
+function addClass(){
+let name=prompt("Название класса, например 7Б:");
+if(!name)return;
+if(data.classes[name])return alert("Такой класс уже есть!");
+data.classes[name]={
+students:[],subjects:["Русский","Математика","История","Английский","Биология","География"],
+grades:{},homework:[],schedule:""
+};
+data.current=name;
+save();
+}
+
+function deleteClass(){
+if(Object.keys(data.classes).length===1)return alert("Нельзя удалить последний класс.");
+if(!confirm("Удалить этот класс вместе с его данными?"))return;
+delete data.classes[data.current];
+data.current=Object.keys(data.classes)[0];
+save();
+}
+
+function addStudent(){
+let name=prompt("Имя и фамилия ученика:");
+if(!name)return;
+getClass().students.push(name);
+save();
+}
+
+function renameStudent(){
+let c=getClass();
+let n=prompt("Номер ученика (от 1 до "+c.students.length+"):");
+let i=Number(n)-1;
+if(!Number.isInteger(i)||i<0||i>=c.students.length)return;
+let name=prompt("Новое имя:",c.students[i]);
+if(name)c.students[i]=name;
+save();
+}
+
+function deleteStudent(){
+let c=getClass();
+let n=Number(prompt("Номер ученика для удаления:"))-1;
+if(!Number.isInteger(n)||n<0||n>=c.students.length)return;
+if(!confirm("Удалить ученика?"))return;
+c.students.splice(n,1);
+let grades={};
+Object.entries(c.grades).forEach(([key,value])=>{
+let [i,j]=key.split("_").map(Number);
+if(i<n)grades[i+"_"+j]=value;
+if(i>n)grades[(i-1)+"_"+j]=value;
 });
-document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-btn.classList.add("active");
+c.grades=grades;
+save();
+}
+
+function addSubject(){
+let name=prompt("Название нового предмета:");
+if(!name)return;
+getClass().subjects.push(name);
+save();
+}
+
+function deleteSubject(){
+let c=getClass();
+let n=Number(prompt("Номер предмета для удаления:\n"+c.subjects.map((s,i)=>(i+1)+". "+s).join("\n")))-1;
+if(!Number.isInteger(n)||n<0||n>=c.subjects.length)return;
+if(!confirm("Удалить предмет и его оценки?"))return;
+c.subjects.splice(n,1);
+let grades={};
+Object.entries(c.grades).forEach(([key,value])=>{
+let [i,j]=key.split("_").map(Number);
+if(j<n)grades[i+"_"+j]=value;
+if(j>n)grades[i+"_"+(j-1)]=value;
+});
+c.grades=grades;
+save();
+}
+
+function editGrade(i,j){
+let c=getClass();
+let old=c.grades[i+"_"+j]||"";
+let value=prompt("Введи оценку 1–5, Н или Н/А.\nОставь поле пустым, чтобы удалить.",old);
+if(value===null)return;
+value=value.trim().toUpperCase();
+if(value!==""&&!["1","2","3","4","5","Н","Н/А"].includes(value)){
+return alert("Допустимы оценки 1–5, Н или Н/А.");
+}
+if(value)c.grades[i+"_"+j]=value;
+else delete c.grades[i+"_"+j];
+save();
 }
 
 function addHomework(){
-let input=document.getElementById("hwInput");
-if(!input.value.trim())return;
-let li=document.createElement("li");
-li.textContent=input.value;
-document.getElementById("hwList").appendChild(li);
-input.value="";
+let subject=document.getElementById("hwSubject").value.trim();
+let text=document.getElementById("hwText").value.trim();
+if(!subject||!text)return alert("Заполни оба поля.");
+getClass().homework.push({subject,text});
+document.getElementById("hwSubject").value="";
+document.getElementById("hwText").value="";
+save();
+}
+
+function deleteHomework(i){
+getClass().homework.splice(i,1);
+save();
+}
+
+function saveSchedule(){
+getClass().schedule=document.getElementById("scheduleText").value;
+save();
+alert("Расписание сохранено!");
 }
 
 render();
 </script>
-
 </body>
 </html>
