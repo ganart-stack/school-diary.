@@ -6,41 +6,44 @@
 <title>Школьный дневник</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f4fa;font-family:Arial,sans-serif;color:#25324a}
-header{background:#354f91;color:white;padding:20px;text-align:center}
+body{margin:0;background:#f1f4fa;color:#26334b;font-family:Arial,sans-serif}
+header{background:#354f91;color:white;text-align:center;padding:20px}
 main{max-width:1100px;margin:20px auto;padding:12px}
-.panel{background:white;padding:16px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
-button,select,input{padding:10px;border:1px solid #ccd3e0;border-radius:8px;font-size:15px;margin:3px}
+.panel{background:white;padding:17px;border-radius:14px;margin-bottom:16px;box-shadow:0 2px 9px #0001}
+h2{margin-top:0;color:#354f91}
+button,select,input{padding:11px;border:1px solid #ccd3e0;border-radius:8px;font-size:15px;margin:3px}
 button{background:#405da5;color:white;border:0;cursor:pointer}
 button.red{background:#d95353}
 button.green{background:#299b69}
-input{max-width:100%}
+input,select{max-width:100%}
 table{border-collapse:collapse;width:100%;min-width:650px}
 th,td{border:1px solid #dce1eb;padding:10px;text-align:center}
 th{background:#eaf0fc}
-td:first-child{text-align:left;font-weight:bold}
-.grade{cursor:pointer;font-weight:bold;border-radius:5px}
+.name-button{background:none;color:#26334b;padding:3px;font-weight:bold;text-align:left}
+.grade{cursor:pointer;font-weight:bold;border-radius:5px;padding:7px}
 .g5,.g4{background:#c9f1d5;color:#176b35}
 .g3{background:#ffe3a9;color:#855500}
 .g2,.g1{background:#ffd0d0;color:#a32222}
 .table-wrap{overflow-x:auto}
-h2{margin-top:0}
 .muted{color:#77839a;font-size:13px}
-.homework-item{padding:10px;border-bottom:1px solid #eee}
+.homework-item{padding:12px;border-bottom:1px solid #eee}
+.lesson{display:flex;align-items:center;gap:10px;margin:7px 0}
+.lesson b{width:75px}
+.lesson select{flex:1}
 </style>
 </head>
 <body>
 
 <header>
 <h1>📚 Школьный дневник</h1>
-<p>Твой электронный журнал</p>
+<p>Электронный классный журнал</p>
 </header>
 
 <main>
 
 <div class="panel">
 <h2>Мой класс</h2>
-<select id="classSelect" onchange="changeClass()"></select>
+<select id="classSelect"></select>
 <button onclick="addClass()">+ Добавить класс</button>
 <button class="red" onclick="deleteClass()">Удалить класс</button>
 </div>
@@ -48,7 +51,6 @@ h2{margin-top:0}
 <div class="panel">
 <h2>Ученики</h2>
 <button onclick="addStudent()">+ Добавить ученика</button>
-<button onclick="renameStudent()">Изменить имя</button>
 <button class="red" onclick="deleteStudent()">Удалить ученика</button>
 <p class="muted">Нажми на имя ученика, чтобы изменить его.</p>
 </div>
@@ -61,7 +63,7 @@ h2{margin-top:0}
 
 <div class="panel">
 <h2>Журнал оценок</h2>
-<p class="muted">Нажми на оценку, чтобы поставить, изменить или удалить её.</p>
+<p class="muted">Нажми на оценку, чтобы изменить или удалить её.</p>
 <div class="table-wrap">
 <table>
 <thead id="tableHead"></thead>
@@ -71,104 +73,257 @@ h2{margin-top:0}
 </div>
 
 <div class="panel">
-<h2>Домашние задания</h2>
-<input id="hwSubject" placeholder="Предмет">
-<input id="hwText" placeholder="Домашнее задание">
-<button onclick="addHomework()">Добавить</button>
-<div id="homeworkList"></div>
+<h2>📅 Расписание</h2>
+<p>Выбери день недели:</p>
+<select id="daySelect">
+<option>Понедельник</option>
+<option>Вторник</option>
+<option>Среда</option>
+<option>Четверг</option>
+<option>Пятница</option>
+<option>Суббота</option>
+<option>Воскресенье</option>
+</select>
+<div id="scheduleList"></div>
+<p class="muted">Расписание сохраняется отдельно для каждого класса.</p>
 </div>
 
 <div class="panel">
-<h2>Расписание</h2>
-<p class="muted">Можно изменить расписание для выбранного класса.</p>
-<textarea id="scheduleText" style="width:100%;height:130px;padding:10px;border:1px solid #ccd3e0;border-radius:8px" placeholder="Понедельник: Русский, Математика..."></textarea>
+<h2>📝 Домашние задания</h2>
+<p>Предмет:</p>
+<select id="hwSubject"></select>
+<p>Задание:</p>
+<input id="hwText" style="width:100%" placeholder="Напиши домашнее задание">
 <br>
-<button onclick="saveSchedule()">Сохранить расписание</button>
+<button onclick="addHomework()">Добавить задание</button>
+<div id="homeworkList"></div>
 </div>
 
 </main>
 
 <script>
-const KEY="schoolDiary_v2";
+const KEY="schoolDiary_v3";
 
-let data=JSON.parse(localStorage.getItem(KEY)||"null")||{
-classes:{
-"7А":{
-students:Array.from({length:15},(_,i)=>"Ученик "+(i+1)),
-subjects:["Русский","Математика","История","Английский","Биология","География"],
-grades:{},
-homework:[],
-schedule:""
+const names=[
+"Дима Петров","Артём Смирнов","Максим Волков",
+"Егор Соколов","Илья Морозов","Кирилл Новиков",
+"Андрей Козлов","Матвей Попов","Миша Лебедев",
+"Саша Кузнецов","Даня Васильев","Никита Павлов",
+"Рома Семёнов","Ваня Фёдоров","Тимур Михайлов"
+];
+
+function uid(){
+return Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 }
-},
-current:"7А"
+
+function newClass(withStudents=true){
+return {
+students:withStudents?names.map(name=>({id:uid(),name})):[],
+subjects:[
+{id:uid(),name:"Русский"},
+{id:uid(),name:"Математика"},
+{id:uid(),name:"История"},
+{id:uid(),name:"Английский"},
+{id:uid(),name:"Биология"},
+{id:uid(),name:"География"}
+],
+grades:{},
+schedule:{},
+homework:[]
 };
+}
+
+let data;
+try{
+data=JSON.parse(localStorage.getItem(KEY));
+}catch(e){
+data=null;
+}
+
+if(!data||!data.classes||!Object.keys(data.classes).length){
+data={classes:{"7А":newClass()},current:"7А"};
+}
+
+if(!data.classes[data.current]){
+data.current=Object.keys(data.classes)[0];
+}
+
+let currentDay="Понедельник";
+
+function getClass(){
+return data.classes[data.current];
+}
+
+function esc(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function gradeKey(studentId,subjectId){
+return studentId+"_"+subjectId;
+}
 
 function save(){
 localStorage.setItem(KEY,JSON.stringify(data));
 render();
 }
 
-function getClass(){return data.classes[data.current]}
-
-function esc(s){
-return String(s).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
 function render(){
-let select=document.getElementById("classSelect");
-select.innerHTML=Object.keys(data.classes).map(c=>
-`<option ${c===data.current?"selected":""}>${esc(c)}</option>`
+let c=getClass();
+
+document.getElementById("classSelect").innerHTML=
+Object.keys(data.classes).map(name=>
+`<option value="${esc(name)}">${esc(name)}</option>`
 ).join("");
 
-let c=getClass();
+document.getElementById("classSelect").value=data.current;
 
 document.getElementById("tableHead").innerHTML=
 "<tr><th>Ученик</th>"+
-c.subjects.map(s=>`<th>${esc(s)}</th>`).join("")+"</tr>";
+c.subjects.map(s=>`<th>${esc(s.name)}</th>`).join("")+
+"</tr>";
 
-document.getElementById("tableBody").innerHTML=c.students.map((student,i)=>{
-return "<tr><td>"+esc(student)+"</td>"+
-c.subjects.map((subject,j)=>{
-let key=i+"_"+j;
-let grade=c.grades[key]||"—";
-let cls=["1","2","3","4","5"].includes(grade)?"g"+grade:"";
-return `<td><span class="grade ${cls}" onclick="editGrade(${i},${j})">${esc(grade)}</span></td>`;
-}).join("")+"</tr>";
-}).join("");
+document.getElementById("tableBody").innerHTML=
+c.students.map(student=>`
+<tr>
+<td>
+<button class="name-button" data-action="edit-name" data-id="${student.id}">
+${esc(student.name)}
+</button>
+</td>
+${c.subjects.map(subject=>{
+let value=c.grades[gradeKey(student.id,subject.id)]||"—";
+let cls=["1","2","3","4","5"].includes(value)?"g"+value:"";
+return `<td>
+<span class="grade ${cls}"
+data-action="grade"
+data-student="${student.id}"
+data-subject="${subject.id}">${esc(value)}</span>
+</td>`;
+}).join("")}
+</tr>
+`).join("");
+
+document.getElementById("hwSubject").innerHTML=
+c.subjects.map(s=>
+`<option value="${s.id}">${esc(s.name)}</option>`
+).join("")||'<option value="">Нет предметов</option>';
+
+renderSchedule();
 
 document.getElementById("homeworkList").innerHTML=
 c.homework.map((h,i)=>`
 <div class="homework-item">
-<b>${esc(h.subject)}</b>: ${esc(h.text)}
-<button class="red" onclick="deleteHomework(${i})">Удалить</button>
-</div>`).join("")||"<p>Заданий пока нет.</p>";
-
-document.getElementById("scheduleText").value=c.schedule||"";
+<b>${esc(h.subjectName)}</b><br>
+${esc(h.text)}<br>
+<button class="red" data-action="delete-homework" data-index="${i}">Удалить</button>
+</div>
+`).join("")||"<p>Домашних заданий пока нет.</p>";
 }
 
-function changeClass(){
-data.current=document.getElementById("classSelect").value;
+function renderSchedule(){
+let c=getClass();
+let lessons=c.schedule[currentDay]||Array(9).fill("");
+
+document.getElementById("scheduleList").innerHTML=
+lessons.map((value,i)=>`
+<div class="lesson">
+<b>${i+1} урок</b>
+<select data-action="schedule" data-index="${i}">
+<option value="">— Не выбран —</option>
+${c.subjects.map(s=>
+`<option value="${s.id}" ${value===s.id?"selected":""}>${esc(s.name)}</option>`
+).join("")}
+</select>
+</div>
+`).join("");
+}
+
+document.getElementById("classSelect").addEventListener("change",e=>{
+data.current=e.target.value;
+save();
+});
+
+document.getElementById("daySelect").addEventListener("change",e=>{
+currentDay=e.target.value;
+renderSchedule();
+});
+
+document.addEventListener("change",e=>{
+if(e.target.dataset.action==="schedule"){
+let c=getClass();
+if(!c.schedule[currentDay]){
+c.schedule[currentDay]=Array(9).fill("");
+}
+c.schedule[currentDay][Number(e.target.dataset.index)]=e.target.value;
+localStorage.setItem(KEY,JSON.stringify(data));
+}
+});
+
+document.addEventListener("click",e=>{
+let el=e.target.closest("[data-action]");
+if(!el)return;
+
+let action=el.dataset.action;
+let c=getClass();
+
+if(action==="edit-name"){
+let student=c.students.find(s=>s.id===el.dataset.id);
+if(!student)return;
+let name=prompt("Новое имя ученика:",student.name);
+if(name&&name.trim()){
+student.name=name.trim();
+save();
+}
+}
+
+if(action==="grade"){
+let key=gradeKey(el.dataset.student,el.dataset.subject);
+let old=c.grades[key]||"";
+let value=prompt("Оценка 1–5, Н или Н/А.\nОставь пустым, чтобы удалить.",old);
+if(value===null)return;
+value=value.trim().toUpperCase();
+
+if(value!==""&&!["1","2","3","4","5","Н","Н/А"].includes(value)){
+alert("Можно поставить 1–5, Н или Н/А.");
+return;
+}
+
+if(value)c.grades[key]=value;
+else delete c.grades[key];
 save();
 }
 
+if(action==="delete-homework"){
+let i=Number(el.dataset.index);
+if(confirm("Удалить домашнее задание?")){
+c.homework.splice(i,1);
+save();
+}
+}
+});
+
 function addClass(){
 let name=prompt("Название класса, например 7Б:");
-if(!name)return;
-if(data.classes[name])return alert("Такой класс уже есть!");
-data.classes[name]={
-students:[],subjects:["Русский","Математика","История","Английский","Биология","География"],
-grades:{},homework:[],schedule:""
-};
+if(!name||!name.trim())return;
+name=name.trim();
+if(data.classes[name]){
+alert("Такой класс уже существует.");
+return;
+}
+data.classes[name]=newClass(false);
 data.current=name;
 save();
 }
 
 function deleteClass(){
-if(Object.keys(data.classes).length===1)return alert("Нельзя удалить последний класс.");
-if(!confirm("Удалить этот класс вместе с его данными?"))return;
+if(Object.keys(data.classes).length===1){
+alert("Нельзя удалить последний класс.");
+return;
+}
+if(!confirm("Удалить класс и все его данные?"))return;
 delete data.classes[data.current];
 data.current=Object.keys(data.classes)[0];
 save();
@@ -176,96 +331,93 @@ save();
 
 function addStudent(){
 let name=prompt("Имя и фамилия ученика:");
-if(!name)return;
-getClass().students.push(name);
-save();
-}
-
-function renameStudent(){
-let c=getClass();
-let n=prompt("Номер ученика (от 1 до "+c.students.length+"):");
-let i=Number(n)-1;
-if(!Number.isInteger(i)||i<0||i>=c.students.length)return;
-let name=prompt("Новое имя:",c.students[i]);
-if(name)c.students[i]=name;
+if(!name||!name.trim())return;
+getClass().students.push({id:uid(),name:name.trim()});
 save();
 }
 
 function deleteStudent(){
 let c=getClass();
-let n=Number(prompt("Номер ученика для удаления:"))-1;
-if(!Number.isInteger(n)||n<0||n>=c.students.length)return;
-if(!confirm("Удалить ученика?"))return;
-c.students.splice(n,1);
-let grades={};
-Object.entries(c.grades).forEach(([key,value])=>{
-let [i,j]=key.split("_").map(Number);
-if(i<n)grades[i+"_"+j]=value;
-if(i>n)grades[(i-1)+"_"+j]=value;
+if(!c.students.length)return alert("Список учеников пуст.");
+
+let number=Number(prompt(
+"Введи номер ученика:\n"+
+c.students.map((s,i)=>(i+1)+". "+s.name).join("\n")
+))-1;
+
+if(!Number.isInteger(number)||number<0||number>=c.students.length)return;
+
+if(!confirm("Удалить "+c.students[number].name+"?"))return;
+
+let id=c.students[number].id;
+c.students.splice(number,1);
+
+Object.keys(c.grades).forEach(key=>{
+if(key.startsWith(id+"_"))delete c.grades[key];
 });
-c.grades=grades;
+
 save();
 }
 
 function addSubject(){
-let name=prompt("Название нового предмета:");
-if(!name)return;
-getClass().subjects.push(name);
+let name=prompt("Название предмета:");
+if(!name||!name.trim())return;
+getClass().subjects.push({id:uid(),name:name.trim()});
 save();
 }
 
 function deleteSubject(){
 let c=getClass();
-let n=Number(prompt("Номер предмета для удаления:\n"+c.subjects.map((s,i)=>(i+1)+". "+s).join("\n")))-1;
-if(!Number.isInteger(n)||n<0||n>=c.subjects.length)return;
-if(!confirm("Удалить предмет и его оценки?"))return;
-c.subjects.splice(n,1);
-let grades={};
-Object.entries(c.grades).forEach(([key,value])=>{
-let [i,j]=key.split("_").map(Number);
-if(j<n)grades[i+"_"+j]=value;
-if(j>n)grades[i+"_"+(j-1)]=value;
-});
-c.grades=grades;
-save();
-}
+if(!c.subjects.length)return alert("Список предметов пуст.");
 
-function editGrade(i,j){
-let c=getClass();
-let old=c.grades[i+"_"+j]||"";
-let value=prompt("Введи оценку 1–5, Н или Н/А.\nОставь поле пустым, чтобы удалить.",old);
-if(value===null)return;
-value=value.trim().toUpperCase();
-if(value!==""&&!["1","2","3","4","5","Н","Н/А"].includes(value)){
-return alert("Допустимы оценки 1–5, Н или Н/А.");
-}
-if(value)c.grades[i+"_"+j]=value;
-else delete c.grades[i+"_"+j];
+let number=Number(prompt(
+"Номер предмета:\n"+
+c.subjects.map((s,i)=>(i+1)+". "+s.name).join("\n")
+))-1;
+
+if(!Number.isInteger(number)||number<0||number>=c.subjects.length)return;
+
+if(!confirm("Удалить предмет и все его оценки?"))return;
+
+let id=c.subjects[number].id;
+c.subjects.splice(number,1);
+
+Object.keys(c.grades).forEach(key=>{
+if(key.endsWith("_"+id))delete c.grades[key];
+});
+
+Object.keys(c.schedule).forEach(day=>{
+c.schedule[day]=c.schedule[day].map(x=>x===id?"":x);
+});
+
+c.homework=c.homework.filter(h=>h.subjectId!==id);
+
 save();
 }
 
 function addHomework(){
-let subject=document.getElementById("hwSubject").value.trim();
+let c=getClass();
+let subjectId=document.getElementById("hwSubject").value;
 let text=document.getElementById("hwText").value.trim();
-if(!subject||!text)return alert("Заполни оба поля.");
-getClass().homework.push({subject,text});
-document.getElementById("hwSubject").value="";
+let subject=c.subjects.find(s=>s.id===subjectId);
+
+if(!subject||!text){
+alert("Выбери предмет и напиши задание.");
+return;
+}
+
+c.homework.push({
+subjectId:subject.id,
+subjectName:subject.name,
+text:text
+});
+
 document.getElementById("hwText").value="";
 save();
 }
 
-function deleteHomework(i){
-getClass().homework.splice(i,1);
-save();
-}
-
-function saveSchedule(){
-getClass().schedule=document.getElementById("scheduleText").value;
-save();
-alert("Расписание сохранено!");
-}
-
 render();
 </script>
+
 </body>
 </html>
